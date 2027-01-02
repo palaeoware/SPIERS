@@ -58,7 +58,6 @@ public:
     int WriteSTLfaces(QDir stldir, QString fname);
     void UnCompressPolyData();
     void CompressPolyData(bool flag);
-    void DoUpdates();
     void ForceUpdates(int, int);
     int Parent();
     void MakeDlists();

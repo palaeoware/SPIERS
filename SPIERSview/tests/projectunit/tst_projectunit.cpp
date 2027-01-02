@@ -39,6 +39,7 @@ private slots:
     void freshProjectCountsNoTriangles();
     void freshProjectHasNoPiecesOrObjects();
     void freshProjectHasTheStartingViewSettings();
+    void freshProjectHasTheMenusStartingSwitches();
     void objectIdsAreNeverReused();
     void managerStartsWithNoProject();
     void firstManagerIsTheInstance();
@@ -127,6 +128,18 @@ void TestProjectUnit::objectIdsAreNeverReused()
     QCOMPARE(project.newObjectId(), second + 1);
     Project other;
     QCOMPARE(other.newObjectId(), first); // each project counts from the start
+}
+
+void TestProjectUnit::freshProjectHasTheMenusStartingSwitches()
+{
+    // As the menus start in the form (mainwindow.ui)
+    const Project project;
+    const ProjectOptions &options = project.options();
+    QVERIFY(!options.autoResurface);
+    QVERIFY(!options.saveMemory);
+    QVERIFY(!options.quadricFidelityReduction);
+    QVERIFY(options.exportHiddenObjects);
+    QVERIFY(!project.viewSettings().showScaleBall);
 }
 
 void TestProjectUnit::freshProjectHasTheStartingViewSettings()

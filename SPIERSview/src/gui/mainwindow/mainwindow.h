@@ -56,6 +56,7 @@ public:
     void EnableRenderCommands();
     void DisableRenderCommands();
     void RefreshUIFromData();
+    void showProjectSwitchesInMenus();
     void KillSPV(int i);
     /// Whether EnableRenderCommands() is processing events: the command that called it may not have finished
     bool isEnablingRenderCommands() const;

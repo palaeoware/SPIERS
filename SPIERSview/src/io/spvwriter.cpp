@@ -98,7 +98,7 @@ void SPVWriter::writeSPV(bool withPolydata)
     out << c;
 
     // Save memory is checked
-    out << mainWindow->ui->actionSave_Memory->isChecked();
+    out << m_project.options().saveMemory;
 
     // Some global settings... maybe just matrix for now
     for (int i = 0; i < m_project.spvs().count(); i++) //NEW - do each SPV
@@ -255,11 +255,11 @@ void SPVWriter::writeSPV(bool withPolydata)
     for (int i = 0; i < 16; i++) out << m_project.viewSettings().scaleMatrix[i];
 
     // Is Quadric fedelity checked?
-    tempbool = mainWindow->ui->actionQuadric_Fidelity_Reduction->isChecked();
+    tempbool = m_project.options().quadricFidelityReduction;
     out << tempbool;
 
     // Is Scale ball shown? - this is no longer needed as scale ball has been removed
-    tempbool = mainWindow->ui->actionShow_Ball_2->isChecked();
+    tempbool = m_project.viewSettings().showScaleBall;
     out << tempbool;
 
     // Background colour

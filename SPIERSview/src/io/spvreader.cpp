@@ -897,7 +897,7 @@ void SPVReader::version6Plus(QString filename)
         in >> totalobjcount;
         bool t;
         in >> t;
-        mainWindow->ui->actionSave_Memory->setChecked(t);
+        m_project.options().saveMemory = t;
     }
 
     // qDebug() << "[Where I'm I?] In version6Plus | Reading file... | spvcount = " << spvcount;
@@ -1235,9 +1235,9 @@ void SPVReader::version6Plus(QString filename)
 
         bool tempbool;
         in >> tempbool;
-        mainWindow->ui->actionQuadric_Fidelity_Reduction->setChecked(tempbool);
+        m_project.options().quadricFidelityReduction = tempbool;
         in >> tempbool;
-        mainWindow->ui->actionShow_Ball_2->setChecked(tempbool);
+        m_project.viewSettings().showScaleBall = tempbool;
     }
 
 
@@ -1262,11 +1262,8 @@ void SPVReader::version6Plus(QString filename)
             int dummy;
             in >> dummy; //was font size
             in >> m_project.viewSettings().showMinorGridLines;
-            mainWindow->ui->actionShow_Minor_Scale_Lines->setChecked(m_project.viewSettings().showMinorGridLines);
             in >> m_project.viewSettings().showMinorGridValues;
-            mainWindow->ui->actionShow_Minor_Values->setChecked(m_project.viewSettings().showMinorGridValues);
             in >> m_project.viewSettings().showScaleGrid;
-            mainWindow->ui->actionShow_Scale_Grid->setChecked(m_project.viewSettings().showScaleGrid);
         }
     }
 

@@ -1406,7 +1406,7 @@ bool VAXML::writeVAXML(QString fname, bool mode) //mode true means this is part 
     out << "<objects>\n";
     foreach (SVObject *o, m_project.objects())
     {
-        if (!(o->IsGroup) && (o->Visible || mainWindow->ui->actionExport_Hidden_Objects->isChecked()))
+        if (!(o->IsGroup) && (o->Visible || m_project.options().exportHiddenObjects))
         {
             out << "<object>\n";
             out << "<name>" << encode(o->Name) << "</name>\n";

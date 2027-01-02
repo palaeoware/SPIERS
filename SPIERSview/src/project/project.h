@@ -128,6 +128,7 @@ struct ProjectViewSettings
     int colorGridMinorRed = 0;        /// Minor grid line colour
     int colorGridMinorGreen = 0;
     int colorGridMinorBlue = 0;
+    bool showScaleBall = false;       /// The scale ball is shown (View menu)
     float scaleBallScale = 0.0f;      /// Size of the scale ball
     float scaleMatrix[16] = {};       /// Where the scale ball sits
     int scaleBallColour[3] = {};      /// Colour of the scale ball
@@ -147,6 +148,23 @@ struct ProjectViewSettings
     int headlightPower = 3;
     QColor headlightColour = Qt::white;
     ShadowMode headlightShadows = ShadowMode::None;
+};
+
+/**
+ *
+ * Switches from the menus that change how the model is surfaced, kept in
+ * memory and exported. Save Memory and Quadric Fidelity Reduction are saved in
+ * the SPV file; Auto Resurface and Export Hidden Objects are not (yet). The
+ * menus show these values: MainWindow writes them when a tick changes and sets
+ * the ticks after a file is read (MainWindow::showProjectSwitchesInMenus()).
+ *
+ **/
+struct ProjectOptions
+{
+    bool autoResurface = false;            /// A change to an object's settings resurfaces it at once
+    bool saveMemory = false;               /// Objects keep only their compressed surfaces
+    bool quadricFidelityReduction = false; /// Fidelity reduction uses quadric decimation
+    bool exportHiddenObjects = true;       /// Exports and finalised files include hidden objects
 };
 
 /**
@@ -181,6 +199,8 @@ public:
     const ProjectTriangleCounts &triangleCounts() const;
     ProjectViewSettings &viewSettings();
     const ProjectViewSettings &viewSettings() const;
+    ProjectOptions &options();
+    const ProjectOptions &options() const;
 
     /// The pieces of the model: one SPV for each file it was made from (a placeholder for VAXML and SPVF).
     /// Not owned: MainWindow::KillSPV() deletes a piece it removes, and the project deletes none (see the plan, stage 4)
@@ -201,6 +221,7 @@ private:
     ProjectGeometry m_geometry;
     ProjectTriangleCounts m_triangleCounts;
     ProjectViewSettings m_viewSettings;
+    ProjectOptions m_options;
     QList<SPV *> m_spvs;
     QList<SVObject *> m_objects;
     int m_nextObjectId = 1; /// Object ids are never reused in a project

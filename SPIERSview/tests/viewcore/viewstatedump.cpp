@@ -213,10 +213,26 @@ QStringList dumpView()
           .arg(yesNo(project->viewSettings().headlightActive)).arg(project->viewSettings().headlightPower).arg(project->viewSettings().headlightColour.name()).arg(static_cast<int>(project->viewSettings().headlightShadows));
     lines << QStringLiteral("linkName = %1, currentfile = %2, isFirstObject = %3")
           .arg(mainWindow->linkName(), neutral(QDir::fromNativeSeparators(project->fileState().currentFile)), yesNo(project->geometry().isFirstObject));
-    const Ui::MainWindow *ui = mainWindow->ui;
+    const ProjectOptions &options = project->options();
     lines << QStringLiteral("quadric reduction %1, show ball %2, save memory %3, auto resurface %4")
-          .arg(yesNo(ui->actionQuadric_Fidelity_Reduction->isChecked()), yesNo(ui->actionShow_Ball_2->isChecked()),
-               yesNo(ui->actionSave_Memory->isChecked()), yesNo(ui->actionAuto_Resurface->isChecked()));
+          .arg(yesNo(options.quadricFidelityReduction), yesNo(project->viewSettings().showScaleBall),
+               yesNo(options.saveMemory), yesNo(options.autoResurface));
+    // The menus show the project's switches: a line only when a tick disagrees
+    const Ui::MainWindow *ui = mainWindow->ui;
+    const ProjectViewSettings &view = project->viewSettings();
+    const QList<std::pair<const char *, bool>> ticks{
+        {"auto resurface", ui->actionAuto_Resurface->isChecked() == options.autoResurface},
+        {"save memory", ui->actionSave_Memory->isChecked() == options.saveMemory},
+        {"quadric reduction", ui->actionQuadric_Fidelity_Reduction->isChecked() == options.quadricFidelityReduction},
+        {"export hidden", ui->actionExport_Hidden_Objects->isChecked() == options.exportHiddenObjects},
+        {"show ball", ui->actionShow_Ball_2->isChecked() == view.showScaleBall},
+        {"scale grid", ui->actionShow_Scale_Grid->isChecked() == view.showScaleGrid},
+        {"minor values", ui->actionShow_Minor_Values->isChecked() == view.showMinorGridValues},
+        {"minor lines", ui->actionShow_Minor_Scale_Lines->isChecked() == view.showMinorGridLines}};
+    for (const auto &tick : ticks)
+    {
+        if (!tick.second) lines << QStringLiteral("menu tick differs from the project: %1").arg(QLatin1String(tick.first));
+    }
     return lines;
 }
 

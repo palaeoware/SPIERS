@@ -214,7 +214,9 @@ bool LiveLink::load(const LinkLoad &message)
             if (object >= 0 && object < made->ComponentObjects.count()) setUp(made->ComponentObjects.at(object), entry);
         }
     };
-    if (!reader.processFile(message.path) || !project->spvs().contains(piece))
+    const bool isRead = reader.processFile(message.path);
+    m_window->showProjectSwitchesInMenus();
+    if (!isRead || !project->spvs().contains(piece))
     {
         if (project->objects().isEmpty()) m_window->DisableRenderCommands(); // still nothing open
         return false;

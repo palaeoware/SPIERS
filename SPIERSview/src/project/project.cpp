@@ -71,6 +71,21 @@ const ProjectViewSettings &Project::viewSettings() const
     return m_viewSettings;
 }
 
+/**
+ *
+ * The menu switches for surfacing, memory and export (ProjectOptions).
+ *
+ **/
+ProjectOptions &Project::options()
+{
+    return m_options;
+}
+
+const ProjectOptions &Project::options() const
+{
+    return m_options;
+}
+
 QList<SPV *> &Project::spvs()
 {
     return m_spvs;

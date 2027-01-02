@@ -120,17 +120,6 @@ void SVObject::ResetMatrix()
 }
 
 /**
- * @brief SVObject::DoUpdates
- */
-void SVObject::DoUpdates()
-{
-    if (mainWindow->ui->actionAuto_Resurface->isChecked())
-        MakeDlists();
-    else
-        Dirty = true;
-}
-
-/**
  * @brief SVObject::ForceUpdates
  */
 void SVObject::ForceUpdates(int thisobj, int totalobj)
@@ -215,7 +204,7 @@ MeshData SVObject::makeFinalMesh()
         mainWindow->setSpecificLabel("Simplifying Object");
         mainWindow->setSpecificProgress(0);
         qApp->processEvents();
-        int effectiveResampleType = mainWindow->ui->actionQuadric_Fidelity_Reduction->isChecked() ? 1 : ResampleType;
+        int effectiveResampleType = m_project.options().quadricFidelityReduction ? 1 : ResampleType;
         mesh = MeshFilters::decimate(mesh, Resample, effectiveResampleType,
                                      [](int current, int total) {
                                          mainWindow->setSpecificProgress((current * 100) / total);
@@ -605,12 +594,12 @@ void SVObject::CompressPolyData(bool flag)
     if (IsGroup) return;
     if (m_project.fileState().isVaxmlMode) return;
     if (polyDataCompressed == true) return;
-    if (flag == false && !(mainWindow->ui->actionSave_Memory->isChecked()))
+    if (flag == false && !(m_project.options().saveMemory))
         return;
 
     if (compressedPolyData.size() > 0)
     {
-        if (mainWindow->ui->actionSave_Memory->isChecked()) keepOnlyCompressed();
+        if (m_project.options().saveMemory) keepOnlyCompressed();
         return;
     }
 
@@ -648,7 +637,7 @@ void SVObject::CompressPolyData(bool flag)
     compressedPolyData = qCompress(outdata, 1);
 
     compressedPolyData.squeeze();
-    if (mainWindow->ui->actionSave_Memory->isChecked()) keepOnlyCompressed();
+    if (m_project.options().saveMemory) keepOnlyCompressed();
 
     mainWindow->setSpecificLabel("Completed");
     mainWindow->setSpecificProgress(100);

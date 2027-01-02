@@ -84,6 +84,14 @@ MainWindow::MainWindow(QWidget *parent)
     specificprogress = 0;
     ui->setupUi(this);
     mainWindow = this; //set global pointer to this window
+
+    // The menu switches the project holds: a tick writes the project before the action's triggered() slot runs
+    connect(ui->actionAuto_Resurface, &QAction::toggled, this, [](bool isChecked) { requireProject()->options().autoResurface = isChecked; });
+    connect(ui->actionSave_Memory, &QAction::toggled, this, [](bool isChecked) { requireProject()->options().saveMemory = isChecked; });
+    connect(ui->actionQuadric_Fidelity_Reduction, &QAction::toggled, this, [](bool isChecked) { requireProject()->options().quadricFidelityReduction = isChecked; });
+    connect(ui->actionExport_Hidden_Objects, &QAction::toggled, this, [](bool isChecked) { requireProject()->options().exportHiddenObjects = isChecked; });
+    connect(ui->actionShow_Ball_2, &QAction::toggled, this, [](bool isChecked) { requireProject()->viewSettings().showScaleBall = isChecked; });
+    showProjectSwitchesInMenus();
     showMaximized();
 
     setWindowTitle(QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION));
@@ -449,7 +457,9 @@ void MainWindow::StartTimer_fired()
         QString shortfname = QString(PRODUCTNAME) + " - Version " + QString(SOFTWARE_VERSION) + " - " + project->fileState().fileName.mid(qMax(project->fileState().fileName.lastIndexOf("\\"), project->fileState().fileName.lastIndexOf("/")) + 1);
         this->setWindowTitle(shortfname);
         SPVReader reader(*project);
-        if (!reader.processFile(project->fileState().fileName))
+        const bool isRead = reader.processFile(project->fileState().fileName);
+        showProjectSwitchesInMenus();
+        if (!isRead)
         {
             QCoreApplication::quit();
             return;
@@ -1689,7 +1699,7 @@ void MainWindow::SetResample()
             }
         }
         RefreshObjects();
-        if (ui->actionAuto_Resurface->isChecked() && ui->actionResurface_Now->isEnabled()) on_actionResurface_Now_triggered();
+        if (project->options().autoResurface && ui->actionResurface_Now->isEnabled()) on_actionResurface_Now_triggered();
     }
 }
 
@@ -1847,7 +1857,7 @@ void MainWindow::SetSmoothing(int v)
         }
     }
     RefreshObjects();
-    if (ui->actionAuto_Resurface->isChecked() && ui->actionResurface_Now->isEnabled()) on_actionResurface_Now_triggered();
+    if (project->options().autoResurface && ui->actionResurface_Now->isEnabled()) on_actionResurface_Now_triggered();
 }
 
 /**
@@ -1867,7 +1877,7 @@ void MainWindow::SetIslands(int v)
         }
     }
     RefreshObjects();
-    if (ui->actionAuto_Resurface->isChecked() && ui->actionResurface_Now->isEnabled()) on_actionResurface_Now_triggered();
+    if (project->options().autoResurface && ui->actionResurface_Now->isEnabled()) on_actionResurface_Now_triggered();
 }
 
 /**
@@ -2460,7 +2470,7 @@ void MainWindow::on_actionDXF_triggered()
         //now do all the objects
         long count = 0;
         for (int i = 0; i < project->objects().count(); i++)
-            if (!(project->objects()[i]->IsGroup) && (project->objects()[i]->Visible || ui->actionExport_Hidden_Objects->isChecked()))
+            if (!(project->objects()[i]->IsGroup) && (project->objects()[i]->Visible || project->options().exportHiddenObjects))
             {
                 QString status;
                 status = QString::asprintf("Exporting object %d of %f", i + 1, project->objects().count());
@@ -2502,7 +2512,7 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
 
     int objcount = 0;
     for (int i = 0; i < project->objects().count(); i++)
-        if (!(project->objects()[i]->IsGroup && (project->objects()[i]->Visible || ui->actionExport_Hidden_Objects->isChecked()))) objcount++;
+        if (!(project->objects()[i]->IsGroup && (project->objects()[i]->Visible || project->options().exportHiddenObjects))) objcount++;
 
     VAXML v(*project);
     if (v.writeVAXML(project->fileState().fileName, true) == false)
@@ -2513,7 +2523,7 @@ void MainWindow::on_actionSave_Finalised_As_triggered()
 
     long count = 0;
     for (int i = 0; i < project->objects().count(); i++)
-        if (!(project->objects()[i]->IsGroup && (project->objects()[i]->Visible || ui->actionExport_Hidden_Objects->isChecked())))
+        if (!(project->objects()[i]->IsGroup && (project->objects()[i]->Visible || project->options().exportHiddenObjects)))
         {
             QString status;
             status = QString::asprintf("Saving object %d of %d", i + 1, objcount);
@@ -2618,7 +2628,8 @@ void MainWindow::on_actionSTL_triggered()
  */
 void MainWindow::on_actionAuto_Resurface_triggered()
 {
-    if (ui->actionAuto_Resurface->isChecked()) on_actionResurface_Now_triggered();
+    const ProjectPtr project = requireProject();
+    if (project->options().autoResurface) on_actionResurface_Now_triggered();
 }
 
 /**
@@ -2731,9 +2742,32 @@ void MainWindow::on_actionImport_SPV_triggered()
 
     //OK, we have a file. Try
     SPVReader r(*project);
-    if (!r.processFile(ifname)) return;
+    const bool isRead = r.processFile(ifname);
+    showProjectSwitchesInMenus();
+    if (!isRead) return;
     project->fileState().isFileDirty = true;
     RefreshUIFromData();
+}
+
+/**
+ *
+ * Sets the menu ticks from the switches the project holds (ProjectOptions, the grid and scale ball in
+ * ProjectViewSettings): after a file is read, which sets them.
+ *
+ **/
+void MainWindow::showProjectSwitchesInMenus()
+{
+    const ProjectPtr project = requireProject();
+    const ProjectOptions options = project->options();
+    const ProjectViewSettings &view = project->viewSettings();
+    ui->actionAuto_Resurface->setChecked(options.autoResurface);
+    ui->actionSave_Memory->setChecked(options.saveMemory);
+    ui->actionQuadric_Fidelity_Reduction->setChecked(options.quadricFidelityReduction);
+    ui->actionExport_Hidden_Objects->setChecked(options.exportHiddenObjects);
+    ui->actionShow_Ball_2->setChecked(view.showScaleBall);
+    ui->actionShow_Scale_Grid->setChecked(view.showScaleGrid);
+    ui->actionShow_Minor_Values->setChecked(view.showMinorGridValues);
+    ui->actionShow_Minor_Scale_Lines->setChecked(view.showMinorGridLines);
 }
 
 /**
@@ -2864,6 +2898,7 @@ void MainWindow::on_actionImport_Replacement_triggered()
         //OK, we have a file. Try
         SPVReader r(*project);
         int retcode = r.processFileReplacement(ifname, ui->PiecesList->currentRow());
+        showProjectSwitchesInMenus();
         if (retcode == -2) QMessageBox::warning(this, "Can't Replace", "Replacement file must contain a single piece only");
         if (retcode == -3) QMessageBox::warning(this, "Can't Replace", "Replacement file format too old");
 
@@ -4336,7 +4371,7 @@ void MainWindow::on_actionQuadric_Fidelity_Reduction_triggered()
     for (int i = 0; i < project->objects().count(); i++)
         if (!project->objects()[i]->IsGroup)
             project->objects()[i]->Dirty = true;
-    if (ui->actionAuto_Resurface->isChecked() && ui->actionResurface_Now->isEnabled())
+    if (project->options().autoResurface && ui->actionResurface_Now->isEnabled())
         on_actionResurface_Now_triggered();
 }
 
