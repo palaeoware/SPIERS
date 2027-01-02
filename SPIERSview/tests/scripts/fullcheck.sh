@@ -5,7 +5,7 @@
 # project up, and check line ends.
 #
 # Usage: fullcheck.sh NAME [--qmake]
-# A clean run prints build-viewtests=0, unit=0, viewcore=0 twice, build-viewapp=0, guard=0 and eol=0.
+# A clean run prints build-viewtests=0, unit=0, viewcore=0 twice, build-viewapp=0, guard=0, glguard=0 and eol=0.
 # Afterwards `git status` must show only your own edits: a changed golden file is a failure too.
 #------------------------------------------------------------------------------------------------
 
@@ -33,6 +33,17 @@ if [ -n "$GUARD" ]; then
     RC=1
 else
     echo "guard=0"
+fi
+
+# The model needs no OpenGL context: only the view (gui/) touches the graphics card (SurfaceUploads)
+GLGUARD=$(cd "$SPIERS_ROOT/SPIERSview/src" && grep -rn "QOpenGL\|QtOpenGL\|makeCurrent\|GLfloat\|GLuint" io project surfacing \
+    | grep -v ":[0-9]*: *\(//\|\*\)")
+if [ -n "$GLGUARD" ]; then
+    echo "glguard=1"
+    echo "$GLGUARD"
+    RC=1
+else
+    echo "glguard=0"
 fi
 
 # Line ends of the files changed since HEAD (and new ones): every source is LF. Test data keeps its

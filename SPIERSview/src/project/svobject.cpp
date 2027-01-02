@@ -31,7 +31,6 @@
 #include <QVector3D>
 #include <QMatrix4x4>
 #include <QtConcurrent/QtConcurrent>
-#include <QtOpenGL/QtOpenGL>
 #include <algorithm>
 #include <limits>
 #include <numeric>

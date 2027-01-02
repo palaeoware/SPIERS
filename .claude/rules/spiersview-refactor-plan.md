@@ -109,6 +109,13 @@ Only `mainWindow` is left in `app/globals.h` (to be named `g_mainWindow` in stag
   records per object what was uploaded (buffer groups, vertex and index counts): the goldens do not see the graphics
   card today, so the move could not be proved without it. Until then projects are deleted on the GUI thread with the
   context current.
+Done so far: baseline rows (`e3b49da`: the dump's `uploaded` line per object; `antiAliasing`: `setSamples()` replaces
+the widget). `SVObject::id` (`Project::newObjectId()`). `SurfaceLayout` (`surfacing/`): the drawn groups and patch
+bounds as plain data, which `isDrawnFromSlabs()` and `updateSurface()` read. The buffers are `GlWidget`'s, by id, sent
+through `SurfaceUploads` (`project/surfaceuploads.h`), which `MainWindow` gives the project (`setSurfaceUploads()`, moved
+in `setSamples()`); a deleted object's destructor calls `forget()`. `fullcheck.sh` prints `glguard=0` when `io/`,
+`project/` and `surfacing/` hold no OpenGL. Next: progress and messages through an interface (`SVObject`, readers and
+writers still reach `mainWindow`), then `Project` owns its pieces and objects, then the tree rows.
 - `SVObject::widgetitem` (a tree row) moves into the panel, keyed by a run-time object id, as SPIERSedit's panels (agreed).
 
 ## Stage 5: structure and clean-ups
